@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transwell Tumor Invasion Cell Counter</title>
+  <meta name="description" content="Automated cell counting tool for transwell tumor invasion assays. Upload crystal violet or DAPI-stained membrane images to quantify invaded cells.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Hero Header -->
+  <header id="hero-header">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Image Analysis Tool
+      </div>
+      <h1>Transwell Invasion Assay<br><span class="gradient-text">Cell Counter</span></h1>
+      <p class="hero-subtitle">
+        Quantify invaded cells from transwell / Boyden chamber assay images. 
+        Upload crystal violet, DAPI, or H&E stained membrane micrographs for automated cell counting with adjustable detection parameters.
+      </p>
+      <div class="hero-stats">
+        <div class="stat-card">
+          <span class="stat-value">8 μm</span>
+          <span class="stat-label">Typical Pore Size</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value">24h–72h</span>
+          <span class="stat-label">Incubation Window</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value">20×</span>
+          <span class="stat-label">Recommended Mag.</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Analyzer -->
+  <main id="calculator-main">
+    <!-- Section 1: Image Upload -->
+    <section class="calc-section visible" id="upload-section">
+      <div class="section-header">
+        <div class="section-number">01</div>
+        <div>
+          <h2>Image Upload</h2>
+          <p class="section-desc">Upload one or more transwell membrane images. Supports JPEG, PNG, and TIFF formats. Each image will be analyzed independently.</p>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+              <rect x="4" y="8" width="40" height="32" rx="4" stroke="currentColor" stroke-width="1.5" fill="none"/>
+              <path d="M14 32 L20 24 L26 30 L32 22 L38 32" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+              <circle cx="16" cy="16" r="3" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            </svg>
+          </div>
+          <p class="upload-text">Drop images here or <span class="upload-link">browse files</span></p>
+          <p class="upload-hint">PNG, JPEG, TIFF · Multiple files supported</p>
+          <input type="file" id="file-input" accept="image/*" multiple hidden>
+        </div>
+
+        <!-- Thumbnails of uploaded images -->
+        <div class="image-thumbnails" id="image-thumbnails"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Detection Parameters -->
+    <section class="calc-section visible" id="params-section">
+      <div class="section-header">
+        <div class="section-number">02</div>
+        <div>
+          <h2>Detection Parameters</h2>
+          <p class="section-desc">Fine-tune the cell detection algorithm. The preview updates in real-time as you adjust parameters.</p>
+        </div>
+      </div>
+
+      <div class="section-body dual-panel">
+        <!-- Parameters Panel -->
+        <div class="params-panel">
+          <h3>Pre-Processing</h3>
+
+          <div class="param-group">
+            <label for="stain-type">
+              Stain Type
+              <span class="param-unit">auto-adjusts channels</span>
+            </label>
+            <select id="stain-type" class="param-select">
+              <option value="crystal_violet" selected>Crystal Violet (purple)</option>
+              <option value="dapi">DAPI (blue fluorescence)</option>
+              <option value="he">H&E (pink/purple)</option>
+              <option value="custom">Custom / Other</option>
+            </select>
+          </div>
+
+          <div class="param-group">
+            <label for="invert-mode">
+              Invert Image
+              <span class="param-unit">for bright-field stains</span>
+            </label>
+            <select id="invert-mode" class="param-select">
+              <option value="auto" selected>Auto-detect</option>
+              <option value="yes">Yes — dark cells on light bg</option>
+              <option value="no">No — light cells on dark bg</option>
+            </select>
+          </div>
+
+          <div class="param-group">
+            <label for="bg-subtract">
+              Background Subtraction
+              <span class="param-unit">rolling ball radius (px)</span>
+            </label>
+            <div class="slider-row">
+              <input type="range" id="bg-subtract" min="0" max="100" step="5" value="25">
+              <span class="slider-value" id="bg-subtract-val">25</span>
+            </div>
+            <div class="param-context">
+              <span class="context-tag">0 = off</span>
+              <span class="context-tag">15–30 = typical</span>
+              <span class="context-tag">Evens out illumination</span>
+            </div>
+          </div>
+
+          <div class="param-group">
+            <label for="gaussian-blur">
+              Gaussian Blur (σ)
+              <span class="param-unit">smoothing</span>
+            </label>
+            <div class="slider-row">
+              <input type="range" id="gaussian-blur" min="0" max="5" step="0.5" value="1">
+              <span class="slider-value" id="gaussian-blur-val">1.0</span>
+            </div>
+            <div class="param-context">
+              <span class="context-tag">0 = none</span>
+              <span class="context-tag">1–2 = typical</span>
+              <span class="context-tag">3+ = heavy</span>
+            </div>
+          </div>
+
+          <h3 class="subsection-divider">Thresholding</h3>
+
+          <div class="param-group">
+            <label for="threshold">
+              Detection Threshold
+              <span class="param-unit">intensity 0–255</span>
+            </label>
+            <div class="slider-row">
+              <input type="range" id="threshold" min="10" max="240" step="1" value="128">
+              <span class="slider-value" id="threshold-val">128</span>
+            </div>
+            <div class="param-context">
+              <span class="context-tag">Lower = more sensitive</span>
+              <span class="context-tag">Higher = more selective</span>
+            </div>
+          </div>
+
+          <h3 class="subsection-divider">Size Filtering (Area Gates)</h3>
+
+          <div class="param-group">
+            <label for="min-cell-area">
+              Min Cell Area
+              <span class="param-unit">pixels — filters pores & noise</span>
+            </label>
+            <div class="slider-row">
+              <input type="range" id="min-cell-area" min="5" max="2000" step="5" value="50">
+              <span class="slider-value" id="min-cell-area-val">50</span>
+            </div>
+            <div class="param-context">
+              <span class="context-tag too-small-tag">🔴 Below = rejected (pores/noise)</span>
+            </div>
+          </div>
+
+          <div class="param-group">
+            <label for="max-cell-area">
+              Max Cell Area
+              <span class="param-unit">pixels — filters clumps</span>
+            </label>
+            <div class="slider-row">
+              <input type="range" id="max-cell-area" min="100" max="20000" step="50" value="5000">
+              <span class="slider-value" id="max-cell-area-val">5000</span>
+            </div>
+            <div class="param-context">
+              <span class="context-tag too-large-tag">🔵 Above = rejected (clumps)</span>
+            </div>
+          </div>
+
+          <!-- Area legend -->
+          <div class="area-legend">
+            <div class="legend-item">
+              <span class="legend-swatch" style="background:#ef4444;"></span>
+              <span>Below min — pores / noise</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-swatch" style="background:#10b981;"></span>
+              <span>Accepted cells</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-swatch" style="background:#3b82f6;"></span>
+              <span>Above max — clumps</span>
+            </div>
+          </div>
+
+          <h3 class="subsection-divider">Advanced</h3>
+
+          <div class="param-group">
+            <label for="watershed-split">
+              Watershed Splitting
+              <span class="param-unit">separate touching cells</span>
+            </label>
+            <select id="watershed-split" class="param-select">
+              <option value="off">Off</option>
+              <option value="on" selected>On — split touching cells</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="results-panel">
+          <h3>Detection Preview</h3>
+          <div class="preview-container" id="preview-container">
+            <div class="preview-placeholder" id="preview-placeholder">
+              <p>Upload an image to see the detection preview</p>
+            </div>
+            <canvas id="preview-canvas" style="display:none;"></canvas>
+            <canvas id="overlay-canvas" style="display:none;"></canvas>
+          </div>
+          <div class="preview-controls">
+            <button class="preview-btn active" id="btn-original" data-view="original">Original</button>
+            <button class="preview-btn" id="btn-bg-sub" data-view="bg_subtracted">BG Subtracted</button>
+            <button class="preview-btn" id="btn-processed" data-view="processed">Binary</button>
+            <button class="preview-btn" id="btn-sizemap" data-view="sizemap">Size Map</button>
+            <button class="preview-btn" id="btn-overlay" data-view="overlay">Overlay</button>
+          </div>
+
+          <!-- Area Distribution Histogram -->
+          <div class="area-histogram-container" id="area-histogram-container">
+            <h3>Object Area Distribution</h3>
+            <div class="histogram-info">
+              <span id="hist-total-objects">0 objects</span>
+              <span id="hist-accepted">0 accepted</span>
+              <span id="hist-rejected">0 rejected</span>
+            </div>
+            <canvas id="area-histogram" width="600" height="160"></canvas>
+            <div class="histogram-labels">
+              <span>← Small (px²)</span>
+              <span>Large (px²) →</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Results -->
+    <section class="calc-section visible" id="results-section">
+      <div class="section-header">
+        <div class="section-number">03</div>
+        <div>
+          <h2>Cell Count Results</h2>
+          <p class="section-desc">Total invaded cell counts across all uploaded images with per-image breakdown and summary statistics.</p>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <!-- Summary Cards -->
+        <div class="results-summary" id="results-summary">
+          <div class="result-cards summary-cards">
+            <div class="result-card" id="total-cells-card">
+              <div class="result-icon">🔬</div>
+              <div class="result-label">Total Cells Detected</div>
+              <div class="result-value" id="total-cells-val">—</div>
+              <div class="result-sub" id="total-cells-sub">across all images</div>
+            </div>
+            <div class="result-card" id="images-analyzed-card">
+              <div class="result-icon">🖼️</div>
+              <div class="result-label">Images Analyzed</div>
+              <div class="result-value" id="images-analyzed-val">0</div>
+              <div class="result-sub" id="images-analyzed-sub">upload to begin</div>
+            </div>
+            <div class="result-card" id="avg-cells-card">
+              <div class="result-icon">📊</div>
+              <div class="result-label">Mean Cells / Image</div>
+              <div class="result-value" id="avg-cells-val">—</div>
+              <div class="result-sub" id="avg-cells-sub"></div>
+            </div>
+            <div class="result-card" id="stdev-card">
+              <div class="result-icon">📐</div>
+              <div class="result-label">Std. Deviation</div>
+              <div class="result-value" id="stdev-val">—</div>
+              <div class="result-sub" id="stdev-sub"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-image results table -->
+        <div class="results-table-container" id="results-table-container" style="display:none;">
+          <h3 class="table-title">Per-Image Breakdown</h3>
+          <table class="results-table" id="results-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Image Name</th>
+                <th>Cells Detected</th>
+                <th>Avg. Cell Area (px)</th>
+                <th>Coverage (%)</th>
+                <th>Preview</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Export buttons -->
+        <div class="export-bar" id="export-bar" style="display:none;">
+          <button class="export-btn" id="export-csv">
+            <span class="export-icon">📄</span>
+            Export CSV
+          </button>
+          <button class="export-btn" id="export-overlay">
+            <span class="export-icon">🖼️</span>
+            Download Overlays
+          </button>
+          <button class="export-btn secondary" id="clear-all">
+            <span class="export-icon">🗑️</span>
+            Clear All
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Protocol Reference -->
+    <section class="calc-section visible" id="protocol-section">
+      <div class="section-header">
+        <div class="section-number">Ref</div>
+        <div>
+          <h2>Transwell Assay Protocol Reference</h2>
+          <p class="section-desc">Standard protocol parameters and imaging best practices.</p>
+        </div>
+      </div>
+
+      <div class="section-body">
+        <div class="equations-grid">
+          <div class="equation-card">
+            <h4>Invasion Index</h4>
+            <div class="equation">
+              II = Cells_invaded / Cells_control × 100%
+            </div>
+            <p>Ratio of cells that invaded through Matrigel-coated membrane vs. uncoated control insert</p>
+          </div>
+          <div class="equation-card">
+            <h4>Recommended Imaging</h4>
+            <div class="equation">
+              5 fields / membrane @ 20×
+            </div>
+            <p>Capture 5 non-overlapping fields per insert (4 quadrants + center) for representative sampling</p>
+          </div>
+          <div class="equation-card">
+            <h4>Crystal Violet Stain</h4>
+            <div class="equation">
+              0.5% CV · 20 min fix · MeOH wash
+            </div>
+            <p>Fix with methanol, stain with 0.5% crystal violet in 25% MeOH, wash 3× with PBS</p>
+          </div>
+          <div class="equation-card">
+            <h4>Statistical Power</h4>
+            <div class="equation">
+              n ≥ 3 inserts × 5 fields = 15 images
+            </div>
+            <p>Minimum 3 biological replicates with 5 fields each for robust quantification</p>
+          </div>
+        </div>
+        <div class="assumptions-box">
+          <h4>Analysis Tips & Assumptions</h4>
+          <ul>
+            <li>Ensure consistent imaging conditions (exposure, focus) across all fields</li>
+            <li>Non-invaded cells on upper membrane surface should be wiped with cotton swab before imaging</li>
+            <li>For Matrigel-coated inserts, only cells on the lower surface represent true invasion</li>
+            <li>Adjust threshold if background staining or membrane pores are being falsely detected</li>
+            <li>Cell clusters touching borders are included in count — ensure fields don't overlap</li>
+            <li>Watershed splitting helps separate touching cells but may over-segment large cells</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer">
+    <p>Transwell Tumor Invasion Assay Cell Counter · <span class="mono">v1.0</span></p>
+    <p class="footer-note">Client-side processing · No data leaves your browser · For research use</p>
+  </footer>
+
+  <script src="analyzer.js"></script>
+</body>
+</html>
